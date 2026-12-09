@@ -1,0 +1,195 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2
+3          /* Stand-in for the survey extract: libname + fixed-width read replaced by simulated rows
+4             with the variable names the script uses (the original needs file_std_salute13_b.dat). */
+5          libname prova2 ".";
+NOTE: Library PROVA2 assigned path=..
+6
+7          data prova2.salute2013;
+8            do i = 1 to 100;
+9              sesso = 1 + mod(i, 2);
+10             eta   = 60 + mod(i * 7, 31);
+11             ictus = 1 + (mod(i * 5, 7) < 3);
+12             fumo  = 1 + mod(floor(i / 2), 3);
+13             iper  = 1 + mod(floor(i / 3), 3);
+14             cuore = 1 + mod(floor(i / 5), 3);
+15             peso  = 55 + mod(i * 3, 40);
+16             stat  = 150 + mod(i * 5, 35);
+17             mcs   = 20 + mod(i * 11, 50);
+18             MH    = 15 + mod(i * 13, 75);
+19             if mod(i, 3) = 0 then evdol1 = 1; else evdol1 = .;
+20             if mod(i, 4) = 0 then iposo1 = 3; else iposo1 = .;
+21             output;
+22           end;
+23         run;
+NOTE: DATA PROVA2.SALUTE2013
+
+
+NOTE: The data set PROVA2.SALUTE2013 has 100 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+24
+25         proc format;
+26         value age
+27         0-4 = "0-4"
+28         5-9 = "5-9"
+29         10-14 = "10-14"
+30         15-19 = "15-19"
+31         20-24 = "20-24"
+32         25-29 = "25-29"
+33         30-34 = "30-34"
+34         35-39 = "35-39"
+35         40-44 = "40-44"
+36         45-49 = "45-49"
+37         50-54 = "50-54"
+38         55-59 = "55-59"
+39         60-64 = "60-64"
+40         65-69 = "65-69"
+41         70-74 = "70-74"
+42         75-79 = "75-79"
+43         80-84 = "80-84"
+44         85-89 = "85-89"
+45         90-high ="90 e oltre";
+46
+47          value sex
+48         1="Maschi"
+49         2="Femmine";
+50
+51         value sino
+52         1="No"
+53         2="Si";
+54
+55         value newictus
+56         1="2_No"
+57         2="1_Si, almeno un episodio";
+58
+59         value prepass
+60         0="Non ne ha mai sofferto o ne ha sofferto in passato"
+61                      /*0 = mai stato malato o era malato in passato */
+62         1="Ne soffre attualmente";    /*1= attualmente malato */
+63
+64         value smoke
+65         1="Fuma"
+66         2-3="Mai fumato o fumava in passato";
+67
+68         value newsmoke
+69         1-2="Fuma o ha fumato in passato"
+70         3="Mai fumato";
+71
+72         value obeso
+73         low-<30="Non obeso"
+74         30-high="Obeso";
+75
+76         value dieta
+77         1="Segue una dieta iposodica"
+78         0="Non segue una dieta iposodica";
+79
+80         value MH
+81         low-<26="1_MH minore di 25"
+82         26-<76="2_25 =<MH =<75"
+83         76-high="3_MH maggiore di 75";
+84
+85         value MCS
+86         low-<26="1_MCS minore di 25"
+87         26-<56="2_25=<MCS=<55"
+88         56-high="3_MCS maggiore di 55";
+89
+90         value suffer
+91         0="No evento doloroso negli ultimi tre anni"
+92         1="Almeno un evento doloroso negli ultimi tre anni";
+93
+94         /* dataset con tutte le classi di età */
+95         data prova2.completo;
+NOTE: PROC FORMAT library=WORK
+
+NOTE: Format AGE has been output.
+NOTE: Format SEX has been output.
+NOTE: Format SINO has been output.
+NOTE: Format NEWICTUS has been output.
+NOTE: Format PREPASS has been output.
+NOTE: Format SMOKE has been output.
+NOTE: Format NEWSMOKE has been output.
+NOTE: Format OBESO has been output.
+NOTE: Format DIETA has been output.
+NOTE: Format MH has been output.
+NOTE: Format MCS has been output.
+NOTE: Format SUFFER has been output.
+96         set prova2.salute2013;
+97         keep sesso eta ictus fumo iper bmi cuore mcs MH EVDOL1 iposo1
+98              maschio cardiac ipertens new_cardiac new_ipertens dolor;
+99         bmi=peso/((stat/100)**2);
+100
+101        /* dataset con età>=70 */
+102        data prova2.anziani;
+NOTE: DATA PROVA2.COMPLETO
+
+WARNING: The variable maschio in the DROP, KEEP, or RENAME list has never been referenced.
+WARNING: The variable cardiac in the DROP, KEEP, or RENAME list has never been referenced.
+WARNING: The variable ipertens in the DROP, KEEP, or RENAME list has never been referenced.
+WARNING: The variable new_cardiac in the DROP, KEEP, or RENAME list has never been referenced.
+WARNING: The variable new_ipertens in the DROP, KEEP, or RENAME list has never been referenced.
+WARNING: The variable dolor in the DROP, KEEP, or RENAME list has never been referenced.
+
+NOTE: There were 100 observations read from the data set PROVA2.SALUTE2013.
+NOTE: The data set PROVA2.COMPLETO has 100 observations and 11 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+103        set prova2.salute2013;
+104        keep sesso eta ictus fumo iper bmi cuore mcs MH EVDOL1 iposo1
+105             maschio cardiac ipertens new_cardiac new_ipertens dolor sodio;
+106        bmi=peso/((stat/100)**2);
+107        where eta>=70;
+108
+109        /* Nuove variabili */
+110        if sesso=1 then maschio=1;
+111        else if sesso=2 then maschio=0;
+112
+113        if evdol1=1 then dolor=0;       /* 0: non ha subito eventi dolorosi negli ultimi 3 anni */
+114         else if evdol1=. then dolor=1;   /* 1: ha subito un qualche tipo di evento doloroso
+115                                             negli ultimi 3 anni */
+116
+117        if iposo1=3 then sodio=1;        /* 1: dieta iposodica */
+118         else if iposo1=. then sodio=0;  /* 0: non segue una dieta iposodica (ma non è detto che
+119                                            segua un regime alimentare ad alto consumo di sale */
+120
+121        array vett(2) cuore iper;
+122        array riskfac(2) cardiac ipertens;
+123        do i=1 to 2;
+124        if vett(i) in (1,2) then riskfac(i)=0;          /*mai sofferto la malattia o ha avuto la
+125                                                         malattia in passato */
+126           else if vett(i) in (3) then riskfac(i)=1;    /* ha attualmente la malattia */
+127        end;
+128
+129        array arr(2) cuore iper;
+130        array newmal(2) new_cardiac new_ipertens;
+131        do i=1 to 2;
+132        if arr(i) in (1) then newmal(i)=0;            /*mai sofferto la malattia */
+133           else if arr(i) in (2,3) then newmal(i)=1;  /* ha attualmente la malattia o l'ha
+134                                                           avuta in passato*/
+135        end;
+136        run;
+NOTE: DATA PROVA2.ANZIANI
+
+
+NOTE: There were 68 observations read from the data set PROVA2.SALUTE2013.
+      WHERE eta>=70;
+NOTE: The data set PROVA2.ANZIANI has 68 observations and 18 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+137
+138        ods graphics on;
+NOTE: ODS Graphics is ON (format=SVG).
+139        proc freq data=prova2.anziani order=formatted;
+140        tables ictus*(sesso eta cardiac ipertens bmi fumo sodio dolor mcs mh)/nopercent norow chisq
+141                         relrisk plots(only)=freqplot(twoway=cluster);
+142        format ictus newictus. eta age. cardiac prepass. ipertens prepass. fumo newsmoke.
+143        sodio dieta. dolor suffer. sesso sex. bmi obeso. mh MH. mcs MCS.;
+144        run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+145        ods graphics off;
+NOTE: ODS Graphics is OFF.

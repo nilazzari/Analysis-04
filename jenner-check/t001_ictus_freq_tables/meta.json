@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_ictus_freq_tables",
+  "source_file": "code.sas",
+  "source_blob_sha": "f871faffd627a49eabe3cc60522de03c494f720d",
+  "source_commit": "7bcf97a00bbbac47c73f39ce6c5c85183d0e4637",
+  "notes": "Formats, the completo/anziani DATA steps and the first PROC FREQ (ictus by risk factors) from code.sas, run on 100 simulated rows in place of the fixed-width survey file; the libname and infile lines are the only edits."
+}
